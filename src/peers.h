@@ -15,6 +15,8 @@ struct peer {
     uint16_t port;
     int      state;         // PEER_*
     time_t   last_seen;     // когда последний раз что-то от него получали
+    long     uptime;        // сколько секунд он работает (по его словам)
+    int      npeers;        // сколько соседей он знает
 };
 
 extern struct peer peers[MAX_PEERS];
@@ -23,7 +25,7 @@ int  peers_add(uint32_t ip, uint16_t port);       // индекс или -1 ес
 void peers_remove(uint32_t ip, uint16_t port);
 int  peers_find(uint32_t ip, uint16_t port);      // индекс или -1
 int  peers_find_by_port(uint16_t port);           // индекс или -1
-void peers_seen(uint32_t ip, uint16_t port);      // от него что-то пришло
+int  peers_seen(uint32_t ip, uint16_t port);      // от него что-то пришло. индекс или -1
 int  peers_count(void);
 void peers_print(void);
 

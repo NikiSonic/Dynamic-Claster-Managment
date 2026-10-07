@@ -10,6 +10,8 @@
 #include "net.h"
 #include "peers.h"
 #include "cluster.h"
+#include "monitor.h"
+#include "log.h"
 
 static int running = 1;
 
@@ -26,7 +28,8 @@ static void help(void)
     printf("команды:\n"
            "  peers                 кто в кластере\n"
            "  send <порт> <текст>   отправить текст узлу\n"
-           "  quit                  выйти\n");
+           "  leave                 выйти по-хорошему, сказав всем BYE\n"
+           "  quit                  выйти молча, как будто упали\n");
 }
 
 // набрали строку в консоли
@@ -53,6 +56,10 @@ static void on_command(char *line)
             return;
         }
         cluster_send(MSG_DATA, peers[i].ip, peers[i].port, text);
+
+    } else if (strcmp(line, "leave") == 0) {
+        cluster_leave();
+        running = 0;
 
     } else if (strcmp(line, "quit") == 0) {
         running = 0;
@@ -100,7 +107,7 @@ int main(int argc, char **argv)
     int sock = net_open(my_port);
     if (sock < 0)
         return 1;
-    printf("узел %d запущен\n", my_port);
+    LOG("узел %d запущен\n", my_port);
     help();
 
     cluster_init(sock, my_port);
@@ -133,8 +140,10 @@ int main(int argc, char **argv)
                 break;
             on_command(line);
         }
+
+        monitor_tick();
     }
 
-    printf("пока\n");
+    LOG("пока\n");
     return 0;
 }
