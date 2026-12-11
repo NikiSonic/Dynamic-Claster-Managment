@@ -8,6 +8,7 @@
 #include <arpa/inet.h>
 
 #include "net.h"
+#include "ext.h"
 
 // собрать адрес в виде, который понимают сокеты
 static void make_sockaddr(struct sockaddr_in *a, uint32_t ip, uint16_t port)
@@ -44,8 +45,11 @@ int net_send(int sock, uint32_t ip, uint16_t port, const struct msg *m)
     struct sockaddr_in a;
     make_sockaddr(&a, ip, port);
 
+    struct msg out = *m;            // копия, оригинал не трогаем
+    ext_encode(&out);
+
     // структура уходит целиком, как есть
-    ssize_t n = sendto(sock, m, sizeof *m, 0, (struct sockaddr *)&a, sizeof a);
+    ssize_t n = sendto(sock, &out, sizeof out, 0, (struct sockaddr *)&a, sizeof a);
     if (n < 0) {
         perror("sendto");
         return -1;
@@ -70,6 +74,8 @@ int net_recv(int sock, struct msg *m, uint32_t *from_ip, uint16_t *from_port)
         fprintf(stderr, "net: пришёл пакет странного размера (%zd байт), пропускаю\n", n);
         return -1;
     }
+
+    ext_decode(m);
 
     *from_ip   = a.sin_addr.s_addr;
     *from_port = ntohs(a.sin_port);     // порт обратно в обычное число

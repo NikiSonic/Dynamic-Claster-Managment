@@ -6,17 +6,19 @@
 #   ./stand.sh tail               смотреть все логи разом, ctrl+c чтобы перестать
 #   ./stand.sh kill <порт>        убить узел через kill -9
 #   ./stand.sh stop               всем сказать leave и остановить
+#   KEY=secret ./stand.sh start   то же, но узлы запускаются с --key secret (работает и с add)
 
 cd "$(dirname "$0")"
 mkdir -p logs
 
 # запустить один узел: порт и (необязательно) через кого входить
 start_one() {
-    local port=$1 join=""
+    local port=$1 join="" key=""
     [ -n "$2" ] && join="--join 127.0.0.1:$2"
+    [ -n "$KEY" ] && key="--key $KEY"
     rm -f logs/$port.in
     mkfifo logs/$port.in
-    ./build/node --port $port $join <> logs/$port.in > logs/$port.log 2>&1 &
+    ./build/node --port $port $join $key <> logs/$port.in > logs/$port.log 2>&1 &
     echo $! > logs/$port.pid
     echo "узел $port запущен, pid $!, лог logs/$port.log"
 }
@@ -24,6 +26,7 @@ start_one() {
 case "$1" in
 start)
     n=${2:-5}
+    rm -f logs/*.log
     start_one 5000
     for ((i = 1; i < n; i++)); do
         sleep 0.2

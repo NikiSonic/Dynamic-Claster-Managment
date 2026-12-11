@@ -11,6 +11,7 @@
 #include "peers.h"
 #include "cluster.h"
 #include "monitor.h"
+#include "ext.h"
 #include "log.h"
 
 static int running = 1;
@@ -18,9 +19,10 @@ static int running = 1;
 static void usage(void)
 {
     fprintf(stderr,
-        "запуск:  node --port <порт> [--join <ip:порт>]\n"
+        "запуск:  node --port <порт> [--join <ip:порт>] [--key <ключ>]\n"
         "пример:  node --port 5000\n"
-        "         node --port 5001 --join 127.0.0.1:5000\n");
+        "         node --port 5001 --join 127.0.0.1:5000\n"
+        "         node --port 5002 --join 127.0.0.1:5000 --key secret\n");
 }
 
 static void help(void)
@@ -78,6 +80,7 @@ int main(int argc, char **argv)
     uint32_t join_ip   = 0;
     uint16_t join_port = 0;
     int      have_join = 0;
+    int      have_key  = 0;
 
     setvbuf(stdout, NULL, _IOLBF, 0);   // печатать сразу
     setvbuf(stdin,  NULL, _IONBF, 0);   // читать клавиатуру без буфера
@@ -94,6 +97,10 @@ int main(int argc, char **argv)
             }
             have_join = 1;
             i++;
+        } else if (strcmp(argv[i], "--key") == 0 && i + 1 < argc) {
+            ext_set_key(argv[i + 1]);
+            have_key = 1;
+            i++;
         } else {
             usage();
             return 1;
@@ -107,7 +114,7 @@ int main(int argc, char **argv)
     int sock = net_open(my_port);
     if (sock < 0)
         return 1;
-    LOG("узел %d запущен\n", my_port);
+    LOG("узел %d запущен%s\n", my_port, have_key ? ", шифрование включено" : "");
     help();
 
     cluster_init(sock, my_port);

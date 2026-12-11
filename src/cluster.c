@@ -78,6 +78,9 @@ static void send_welcome(uint32_t ip, uint16_t port)
 // пришёл список: с каждым, кого ещё не знаем, здороваемся
 static void take_list(struct msg *m)
 {
+    if (m->count > MAX_PEERS)           // битый пакет
+        return;
+
     for (int i = 0; i < m->count; i++) {
         uint32_t ip   = m->list[i].ip;
         uint16_t port = m->list[i].port;
@@ -86,6 +89,15 @@ static void take_list(struct msg *m)
         peers_add(ip, port);
         cluster_send(MSG_HELLO, ip, port, "");
     }
+}
+
+// чужой текст перед печатью: конец строки на месте, без управляющих символов
+static void clean_text(char *s)
+{
+    s[TEXT_SIZE - 1] = 0;
+    for (int i = 0; s[i] != 0; i++)
+        if ((unsigned char)s[i] < 32)
+            s[i] = '?';
 }
 
 void cluster_handle(struct msg *m, uint32_t ip, uint16_t port)
@@ -114,6 +126,7 @@ void cluster_handle(struct msg *m, uint32_t ip, uint16_t port)
     case MSG_PING:
         break;                              // peers_seen уже всё сделал
     case MSG_DATA:
+        clean_text(m->text);
         LOG("[%d] %s\n", port, m->text);
         break;
     default:
